@@ -151,10 +151,20 @@ typedef unsigned int uint;
 #include <new>
 #endif
 
+// Placement new, using "default initialization".
+// THIS DOES NOT INITIALIZE PODS!
 template <class T>
 inline void Construct( T* pMemory )
 {
 	::new( pMemory ) T;
+}
+
+// Placement new, using "value initialization".
+// This will zero-initialize PODs
+template <class T>
+inline T* ValueInitializeConstruct( T* pMemory )
+{
+	return ::new( pMemory ) T{};
 }
 
 template <class T>

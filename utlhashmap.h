@@ -328,7 +328,7 @@ inline int CUtlHashMap<K,T,L,H>::FindOrInsert( const KeyType_t &key )
 	int iNodeInserted = InsertUnconstructed( key, &iNodeExisting, false /*no duplicates allowed*/ );
 	if ( iNodeInserted != InvalidIndex() )
 	{
-		Construct( &m_memNodes[ iNodeInserted ].m_elem );
+		ValueInitializeConstruct( &m_memNodes[ iNodeInserted ].m_elem );
 		return iNodeInserted;
 	}
 	return iNodeExisting;
@@ -362,7 +362,7 @@ inline int CUtlHashMap<K,T,L,H>::InsertOrReplace( const KeyType_t &key )
 	int iNodeInserted = InsertUnconstructed( key, &iNodeExisting, false /*no duplicates allowed*/ );
 	if ( iNodeInserted != InvalidIndex() )
 	{
-		Construct( &m_memNodes[ iNodeInserted ].m_elem );
+		ValueInitializeConstruct( &m_memNodes[ iNodeInserted ].m_elem );
 		return iNodeInserted;
 	}
 	return iNodeExisting;
