@@ -35,6 +35,8 @@ const char* V_strnchr( const char* pStr, char c, int n );
 const char* V_stristr( const char* pStr, const char* pSearch );
 const char* V_strnistr( const char* pStr, const char* pSearch, int n );
 inline int V_stricmp( const char *s1, const char *s2 ) { return V_strnicmp( s1, s2, INT_MAX ); }
+char* V_strlower_fast( char *start );
+char* V_strupper_fast( char *start );
 
 void V_strncpy( OUT_Z_CAP(maxLen) char *pDest, const char *pSrc, size_t maxLen );
 int V_vsnprintf( OUT_Z_CAP(maxLen) char *pDest, int maxLen, const char *pFormat, va_list params );
