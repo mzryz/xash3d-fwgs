@@ -46,6 +46,9 @@ int V_snprintf( OUT_Z_CAP(destLen) char *pDest, size_t destLen, PRINTF_FORMAT_ST
 #define COPY_ALL_CHARACTERS -1
 char *V_strncat(INOUT_Z_CAP(destBufferSize) char *, const char *, size_t destBufferSize, int max_chars_to_copy=COPY_ALL_CHARACTERS );
 
+// Return true if the string is "empty": Either null, or an empty string
+inline bool V_isempty( const char* pszString ) { return !pszString || !pszString[0]; }
+
 // is* helpers
 inline bool V_isspace(char c) { return isspace((unsigned char)c) != 0; }
 
