@@ -651,7 +651,8 @@ bool CUtlBuffer::GetString( char *pString, int nMaxChars )
 	if ( !IsText() )
 	{
 		char c = GetChar();
-		assert( c==0 );
+		Assert( c == 0 );
+		(void)c; // Suppress warning if asserts aren't enabled
 	}
 	return true;
 }
@@ -1365,13 +1366,9 @@ void CUtlBuffer::PutDelimitedString( CUtlCharConversion *pConv, const char *pStr
 void CUtlBuffer::VaPrintf( const char* pFmt, va_list list )
 {
 	char temp[2048];
-#ifdef _DEBUG	
-	int nLen = 
-#endif
-		V_vsnprintf( temp, sizeof( temp ), pFmt, list );
-#ifdef _DEBUG	
+	int nLen = V_vsnprintf( temp, sizeof( temp ), pFmt, list );
 	Assert( nLen < 2048 );
-#endif
+	(void)nLen; // Suppress warning if asserts aren't enabled
 	PutString( temp );
 }
 
