@@ -16,7 +16,7 @@ m_nAllocationCount( nInitAllocationCount ), m_nGrowSize( nGrowSize )
 	if (m_nAllocationCount)
 	{
 		UTLMEMORY_TRACK_ALLOC();
-		m_pMemory = PvAlloc( m_nAllocationCount * nSizeOfType );
+		m_pMemory = PvAlloc( (size_t)m_nAllocationCount * nSizeOfType );
 	}
 }
 
@@ -81,7 +81,7 @@ void CUtlMemoryBase::ConvertToGrowableMemory( int nGrowSize, int nSizeOfType )
 		UTLMEMORY_TRACK_ALLOC();
 		MEM_ALLOC_CREDIT_CLASS();
 
-		int nNumBytes = m_nAllocationCount * nSizeOfType;
+		size_t nNumBytes = (size_t)m_nAllocationCount * nSizeOfType;
 		void *pMemory = PvAlloc( nNumBytes );
 		memcpy( pMemory, m_pMemory, nNumBytes ); 
 		m_pMemory = pMemory;
@@ -243,11 +243,11 @@ void CUtlMemoryBase::Grow( int num, int nSizeOfType )
 	UTLMEMORY_TRACK_ALLOC();
 	if (m_pMemory)
 	{
-		m_pMemory = PvRealloc( m_pMemory, m_nAllocationCount * nSizeOfType );
+		m_pMemory = PvRealloc( m_pMemory, (size_t)m_nAllocationCount * nSizeOfType );
 	}
 	else
 	{
-		m_pMemory = PvAlloc( m_nAllocationCount * nSizeOfType );
+		m_pMemory = PvAlloc( (size_t)m_nAllocationCount * nSizeOfType );
 	}
 }
 
@@ -275,11 +275,11 @@ void CUtlMemoryBase::EnsureCapacity( int num, int nSizeOfType )
 
 	if (m_pMemory)
 	{
-		m_pMemory = PvRealloc( m_pMemory, m_nAllocationCount * nSizeOfType );
+		m_pMemory = PvRealloc( m_pMemory, (size_t)m_nAllocationCount * nSizeOfType );
 	}
 	else
 	{
-		m_pMemory = PvAlloc( m_nAllocationCount * nSizeOfType );
+		m_pMemory = PvAlloc( (size_t)m_nAllocationCount * nSizeOfType );
 	}
 }
 
@@ -349,7 +349,7 @@ void CUtlMemoryBase::Purge( int numElements, int nSizeOfType, bool bRealloc )
 
 		// Allocation count > 0, shrink it down.
 		MEM_ALLOC_CREDIT_CLASS();
-		m_pMemory = PvRealloc( m_pMemory, m_nAllocationCount * nSizeOfType );
+		m_pMemory = PvRealloc( m_pMemory, (size_t)m_nAllocationCount * nSizeOfType );
 	}
 	else
 	{
