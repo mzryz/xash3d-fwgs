@@ -7,6 +7,7 @@
 //=============================================================================//
 
 #include <utlmemory.h>
+#include "winlite.h"
 
 CUtlMemoryBase::CUtlMemoryBase( int nSizeOfType, int nGrowSize, int nInitAllocationCount ) : m_pMemory(0), 
 m_nAllocationCount( nInitAllocationCount ), m_nGrowSize( nGrowSize )
@@ -378,3 +379,16 @@ void CUtlMemoryBase::Validate( CValidator &validator, const char *pchName )
 	validator.Pop();
 }
 #endif // DBGFLAG_VALIDATE
+
+void PlatformSecureZeroMemory( void *ptr, size_t len )
+{
+#ifdef _WIN32
+	SecureZeroMemory( ptr, len );
+#elif __GLIBC__ == 2 && __GLIBC_MINOR__ >= 25
+	explicit_bzero( ptr, len );
+#else
+	volatile unsigned char *p = (volatile unsigned char *)ptr;
+	while( len-- )
+		*p++ = 0;
+#endif
+}

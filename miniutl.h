@@ -109,11 +109,7 @@
 #define PvRealloc realloc
 #define FreePv    free
 
-#ifndef _WIN32
-	#define PlatformSecureZeroMemory( ptr, len ) memset( ptr, 0, len )
-#else
-	#define PlatformSecureZeroMemory( ptr, len ) SecureZeroMemory( ptr, len )
-#endif
+void PlatformSecureZeroMemory( void *ptr, size_t len );
 
 #define Msg       printf
 
