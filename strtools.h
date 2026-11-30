@@ -54,7 +54,7 @@ inline bool V_isspace(char c) { return isspace((unsigned char)c) != 0; }
 
 // Split the specified string on the specified separator.
 // Returns a list of strings separated by pSeparator.
-// You are responsible for freeing the contents of outStrings (call outStrings.PurgeAndDeleteElements).
+// You are responsible for freeing the contents of outStrings (call outStrings.PurgeAndDeleteElementsArray).
 void V_SplitString( const char *pString, const char *pSeparator, CUtlVector<char*, CUtlMemory<char*> > &outStrings, bool bIncludeEmptyStrings = false );
 
 // Strips trailing *ASCII* whitespace characters.  (Any
