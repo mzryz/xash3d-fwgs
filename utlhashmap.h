@@ -16,33 +16,6 @@
 #define FOR_EACH_HASHMAP( mapName, iteratorName ) \
 	for ( int iteratorName = 0; iteratorName < (mapName).MaxElement(); ++iteratorName ) if ( !(mapName).IsValidIndex( iteratorName ) ) continue; else
 
-template<typename T>
-struct EqualityFunctor
-{
-	bool operator()(const T &a, const T &b) const
-	{
-		return a == b;
-	}
-};
-
-template<>
-struct EqualityFunctor<char *>
-{
-	bool operator()(const char *a, const char *b) const
-	{
-		return !strcmp( a, b );
-	}
-};
-
-template<>
-struct EqualityFunctor<char const *>
-{
-	bool operator()(const char *a, const char *b) const
-	{
-		return !strcmp( a, b );
-	}
-};
-
 //-----------------------------------------------------------------------------
 //
 // Purpose:	An associative container.  Similar to std::unordered_map,

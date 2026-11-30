@@ -147,4 +147,31 @@ struct HashFunctorUnpaddedStructure
 
 //-----------------------------------------------------------------------------
 
+template<typename T>
+struct EqualityFunctor
+{
+	bool operator()(const T &a, const T &b) const
+	{
+		return a == b;
+	}
+};
+
+template<>
+struct EqualityFunctor<char *>
+{
+	bool operator()(const char *a, const char *b) const
+	{
+		return !strcmp( a, b );
+	}
+};
+
+template<>
+struct EqualityFunctor<char const *>
+{
+	bool operator()(const char *a, const char *b) const
+	{
+		return !strcmp( a, b );
+	}
+};
+
 #endif /* !GENERICHASH_H */
