@@ -109,6 +109,9 @@ public:
 
 	// convert bytes to hex string and append
 	void AppendHex( const uint8_t *pbInput, size_t cubInput, bool bLowercase = true );
+	
+	// convert bytes to base64 and append
+	void AppendBase64( const uint8_t *pbInput, size_t cubInput );
 
 	// replace a single character with another, returns hit count
 	size_t Replace( char chTarget, char chReplacement );

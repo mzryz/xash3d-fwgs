@@ -422,6 +422,38 @@ void CUtlString::AppendHex( const uint8_t *pbInput, size_t cubInput, bool bLower
 	Swap( newValue );
 }
 
+//-----------------------------------------------------------------------------
+// Purpose: encode binary data as Base64 and append the resulting string
+//-----------------------------------------------------------------------------
+void CUtlString::AppendBase64( const uint8_t *pbInput, size_t cubInput )
+{
+	static const char tbl[] =
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+	if ( !pbInput || !cubInput )
+		return;
+
+	const size_t cchOut = ( cubInput + 2 ) / 3 * 4;
+	char *pchOut = (char *)PvAlloc( cchOut + 1 );
+	char *p = pchOut;
+
+	for ( size_t i = 0; i < cubInput; i += 3 )
+	{
+		uint32_t v = (uint32_t)pbInput[i] << 16;
+		if ( i + 1 < cubInput ) v |= (uint32_t)pbInput[i + 1] << 8;
+		if ( i + 2 < cubInput ) v |= pbInput[i + 2];
+
+		*p++ = tbl[( v >> 18 ) & 63];
+		*p++ = tbl[( v >> 12 ) & 63];
+		*p++ = ( i + 1 < cubInput ) ? tbl[( v >> 6 ) & 63] : '=';
+		*p++ = ( i + 2 < cubInput ) ? tbl[v & 63] : '=';
+	}
+	*p = 0;
+
+	Append( pchOut, cchOut ); // one reallocation instead of O(n²)
+	FreePv( pchOut );
+}
+
 
 // Catch invalid UTF-8 sequences and return false if found, or true if the sequence is correct
 static bool BVerifyValidUTF8Continuation( size_t unStart, size_t unContinuationLength, const uint8_t *pbCharacters )
