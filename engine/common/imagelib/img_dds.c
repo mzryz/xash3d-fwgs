@@ -255,10 +255,10 @@ static size_t Image_DXTCalcMipmapSize( dds_t *hdr )
 {
 	size_t	buffsize = 0;
 
-	int mips = bound( 1, hdr->dwMipMapCount, DDS_MAX_MIPS );
+	int num_mips = bound( 1, hdr->dwMipMapCount, DDS_MAX_MIPS );
 
 	// now correct buffer size
-	for( int i = 0; i < mips; i++ )
+	for( int i = 0; i < num_mips; i++ )
 	{
 		int width = Q_max( 1, ( hdr->dwWidth >> i ));
 		int height = Q_max( 1, ( hdr->dwHeight >> i ));
