@@ -423,7 +423,7 @@ qboolean Image_SaveBMP( const char *name, rgbdata_t *pix )
 	FS_Write( pfile, &hdr, sizeof( bmp_t ));
 	le_struct_swap( bmp_swap, &hdr );
 
-	byte *pbBmpBits = Mem_Malloc( host.imagepool, cbBmpBits );
+	byte *pbBmpBits = Mem_Calloc( host.imagepool, cbBmpBits );
 
 	if( pixel_size == 1 )
 	{
@@ -473,6 +473,10 @@ qboolean Image_SaveBMP( const char *name, rgbdata_t *pix )
 					pbBmpBits[i * pixel_size + 3] = pb[x * pixel_size + 3];
 				i++;
 			}
+
+			// repeat the last pixel up to the aligned width
+			for( int x = pix->width; x < hdr.width; x++, i++ )
+				memcpy( &pbBmpBits[i * pixel_size], &pbBmpBits[( i - 1 ) * pixel_size], pixel_size );
 		}
 
 		pb += pix->width * pixel_size;
