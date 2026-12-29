@@ -415,7 +415,7 @@ static int Image_FindBestBlack( const uint *pal )
 
 	for( int i = 0; i < 256; i++ )
 	{
-		int color = pal[i] & 0xFFFFFF;
+		int color = LittleLong( pal[i] ) & 0xFFFFFF;
 
 		if( color < min_color )
 		{
@@ -536,7 +536,7 @@ qboolean Image_LoadMIP( const char *name, const byte *buffer, fs_offset_t filesi
 		}
 
 		Image_GetPaletteLMP( pal, rendermode );
-		image.d_currentpal[255] &= 0xFFFFFF;
+		((byte *)&image.d_currentpal[255])[3] = 0; // alpha, in any byte order
 
 		if( rendermode == LUMP_TEXGAMMA && FBitSet( image.flags, IMAGE_HAS_LUMA ))
 		{
