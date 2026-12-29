@@ -8,8 +8,8 @@
 #define MBEDTLS_PSA_DRIVER_GET_ENTROPY
 #endif
 
-#if defined( __vita__ ) || defined( __SWITCH__ )
-/* Upstream has no Vita/NSW support; compat.c fills in */
+#if defined( __vita__ ) || defined( __SWITCH__ ) || defined( __sgi )
+/* Upstream has no Vita/NSW support, IRIX has no CLOCK_MONOTONIC; compat.c fills in */
 #define MBEDTLS_PLATFORM_MS_TIME_ALT
 #endif
 
