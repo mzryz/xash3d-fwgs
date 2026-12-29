@@ -286,6 +286,60 @@ static void SubdividePolygon_r( model_t *loadmodel, msurface_t *warpface, int nu
 	}
 }
 
+// bounding spheres for runs of warp polygons, so whole runs outside
+// of the view can be skipped without touching the polygons, and a packed
+// copy of their vertices, because every polygon is a separate allocation
+#define WARPGROUP_POLYS 16
+
+typedef struct
+{
+	vec3_t		center;
+	float		radius;
+	glpoly2_t	*first;	// run ends at first polygon of the next group, last group has NULL
+	float		(*quads)[5];	// xyz s1t1, only if all polygons are quads
+	int		numverts;
+} warpgroup_t;
+
+static void GL_BuildWarpGroups( model_t *loadmodel, msurface_t *fa )
+{
+	int numpolys = 0;
+
+	for( glpoly2_t *p = fa->polys; p; p = p->next )
+		numpolys++;
+
+	int numgroups = ( numpolys + WARPGROUP_POLYS - 1 ) / WARPGROUP_POLYS;
+	warpgroup_t *group = Mem_Calloc( loadmodel->mempool, ( numgroups + 1 ) * sizeof( *group ));
+	fa->info->reserved[0] = (intptr_t)group;
+
+	float (*quads)[5] = NULL;
+	if( FBitSet( fa->flags, SURF_DRAWTURB_QUADS ) && numpolys > 0 )
+		quads = Mem_Malloc( loadmodel->mempool, numpolys * 4 * sizeof( *quads ));
+
+	for( glpoly2_t *p = fa->polys; p; group++ )
+	{
+		vec3_t mins, maxs;
+		glpoly2_t *end = p;
+
+		group->quads = quads;
+		ClearBounds( mins, maxs );
+		for( int i = 0; i < WARPGROUP_POLYS && end; i++, end = end->next )
+		{
+			for( int j = 0; j < end->numverts; j++ )
+			{
+				AddPointToBounds( end->verts[j], mins, maxs );
+				if( quads )
+					memcpy( quads++, end->verts[j], sizeof( *quads ));
+			}
+			group->numverts += end->numverts;
+		}
+
+		group->first = p;
+		VectorAverage( mins, maxs, group->center );
+		group->radius = VectorDistance( maxs, group->center );
+		p = end;
+	}
+}
+
 static void GL_BuildLightmapWater( model_t *mod, msurface_t *fa )
 {
 	if( !mod || !fa->texinfo || !fa->texinfo->texture )
@@ -377,6 +431,7 @@ void GL_SubdivideSurface( model_t *loadmodel, msurface_t *fa )
 
 	// do subdivide
 	SubdividePolygon_r( loadmodel, fa, fa->numedges, verts[0] );
+	GL_BuildWarpGroups( loadmodel, fa );
 }
 
 /*
@@ -953,6 +1008,47 @@ static void DrawGLPoly( glpoly2_t *p, float xScale, float yScale )
 
 /*
 =============
+R_WaterPhase
+
+keep animation phase in a small positive range, so floats are
+precise enough and conversion to int always rounds down
+=============
+*/
+static float R_WaterPhase( double phase )
+{
+	return (float)fmod( phase, 256.0 ) + 32768.0f;
+}
+
+typedef struct
+{
+	float		phase1, phase2, phase3;
+	float		height;
+	qboolean	ripples;
+} waterwarp_t;
+
+static inline void EmitWaterVertex( const float *v, const waterwarp_t *w )
+{
+	float s = v[3], t = v[4], z = v[2];
+
+	if( w->height )
+	{
+		float nv = r_turbsin[(int)( w->phase1 + v[1] + v[0] ) & 255] + 8.0f;
+		nv = ( r_turbsin[(int)( w->phase2 + v[0] * 5.0f - v[1] ) & 255] + 8.0f ) * 0.8f + nv;
+		z += nv * w->height;
+	}
+
+	if( !w->ripples )
+	{
+		s += r_turbsin[(int)( w->phase3 + v[4] * (float)( 0.125f * TURBSCALE )) & 255];
+		t += r_turbsin[(int)( w->phase3 + v[3] * (float)( 0.125f * TURBSCALE )) & 255];
+	}
+
+	pglTexCoord2f( s * ( 1.0f / SUBDIVIDE_SIZE ), t * ( 1.0f / SUBDIVIDE_SIZE ));
+	pglVertex3f( v[0], v[1], z );
+}
+
+/*
+=============
 EmitWaterPolys
 
 Does a water warp on the pre-fragmented glpoly_t chain
@@ -971,63 +1067,51 @@ static void EmitWaterPolys( msurface_t *warp, qboolean reverse, qboolean ripples
 		waveHeight = -RI.currententity->curstate.scale;
 	else waveHeight = RI.currententity->curstate.scale;
 
+	const waterwarp_t w =
+	{
+		.phase1 = R_WaterPhase( gp_cl->time * 160.0 ),
+		.phase2 = R_WaterPhase( gp_cl->time * 171.0 ),
+		.phase3 = R_WaterPhase( gp_cl->time * TURBSCALE ),
+		.height = waveHeight,
+		.ripples = ripples,
+	};
+
+	// highest wave is ( 8 + 8 ) + ( 8 + 8 ) * 0.8
+	const float maxwave = fabs( waveHeight ) * 29.0f + 1.0f;
+	const qboolean cull = VectorIsNull( RI.currententity->angles );
+
 	// reset fog color for nonlightmapped water
 	GL_ResetFogColor();
 
 	if( useQuads )
 		pglBegin( GL_QUADS );
 
-	for( glpoly2_t *p = warp->polys; p; p = p->next )
+	for( const warpgroup_t *group = (const warpgroup_t *)warp->info->reserved[0]; group->first; group++ )
 	{
-		float *v;
-
-		if( reverse )
-			v = p->verts[0] + ( p->numverts - 1 ) * VERTEXSIZE;
-		else v = p->verts[0];
-
-		if( !useQuads )
-			pglBegin( GL_POLYGON );
-
-		for( int i = 0; i < p->numverts; i++ )
+		if( cull )
 		{
-			float nv;
-			float s, t;
+			vec3_t center;
 
-			if( waveHeight )
-			{
-				nv = r_turbsin[(int)(gp_cl->time * 160.0f + v[1] + v[0]) & 255] + 8.0f;
-				nv = (r_turbsin[(int)(v[0] * 5.0f + gp_cl->time * 171.0f - v[1]) & 255] + 8.0f ) * 0.8f + nv;
-				nv = nv * waveHeight + v[2];
-			}
-			else nv = v[2];
-
-			float os = v[3];
-			float ot = v[4];
-
-			if( !ripples )
-			{
-				s = os + r_turbsin[(int)((ot * 0.125f + gp_cl->time) * TURBSCALE) & 255];
-				t = ot + r_turbsin[(int)((os * 0.125f + gp_cl->time) * TURBSCALE) & 255];
-			}
-			else
-			{
-				s = os;
-				t = ot;
-			}
-
-			s *= ( 1.0f / SUBDIVIDE_SIZE );
-			t *= ( 1.0f / SUBDIVIDE_SIZE );
-
-			pglTexCoord2f( s, t );
-			pglVertex3f( v[0], v[1], nv );
-
-			if( reverse )
-				v -= VERTEXSIZE;
-			else v += VERTEXSIZE;
+			VectorAdd( group->center, RI.currententity->origin, center );
+			if( GL_FrustumCullSphere( &RI.frustum, center, group->radius + maxwave, 0 ))
+				continue;
 		}
 
-		if( !useQuads )
+		if( useQuads )
+		{
+			// reversed quad is 3 2 1 0
+			for( int i = 0; i < group->numverts; i++ )
+				EmitWaterVertex( group->quads[reverse ? i ^ 3 : i], &w );
+			continue;
+		}
+
+		for( glpoly2_t *p = group->first; p != group[1].first; p = p->next )
+		{
+			pglBegin( GL_POLYGON );
+			for( int i = 0; i < p->numverts; i++ )
+				EmitWaterVertex( p->verts[reverse ? p->numverts - 1 - i : i], &w );
 			pglEnd();
+		}
 	}
 
 	if( useQuads )
