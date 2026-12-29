@@ -2388,6 +2388,10 @@ static const char *SaveReadFieldHeader( const char *pData, const char *pEnd, cha
 
 	memcpy( &size, pData, sizeof( size ));
 	memcpy( &token, pData + sizeof( size ), sizeof( token ));
+
+	// the game library writes field headers and numbers as little-endian
+	size = LittleShort( size );
+	token = LittleShort( token );
 	pData += sizeof( size ) + sizeof( token );
 
 	if( size > pEnd - pData || token >= tokenCount || !pTokenList[token] )
@@ -2510,6 +2514,7 @@ int GAME_EXPORT SV_GetSaveComment( const char *savename, char *comment )
 
 	// int (fieldcount)
 	memcpy( &nNumberOfFields, pData, sizeof( nNumberOfFields ));
+	nNumberOfFields = LittleLong( nNumberOfFields );
 	pData += nFieldSize;
 
 	for( int i = 0; i < nNumberOfFields; i++ )
