@@ -46,9 +46,13 @@ static void SDL_SoundCallback( void *userdata, Uint8 *stream, int len )
 
 	int wrapped = pos + len - size;
 
+	// what was played is cleared, so if the engine is too busy to mix more,
+	// while loading a map for example, there is silence instead of a loop
+
 	if( wrapped < 0 )
 	{
 		memcpy( stream, snd.buffer + pos, len );
+		memset( snd.buffer + pos, 0, len );
 		snd.samplepos += len >> 1;
 	}
 	else
@@ -57,6 +61,8 @@ static void SDL_SoundCallback( void *userdata, Uint8 *stream, int len )
 
 		memcpy( stream, snd.buffer + pos, remaining );
 		memcpy( stream + remaining, snd.buffer, wrapped );
+		memset( snd.buffer + pos, 0, remaining );
+		memset( snd.buffer, 0, wrapped );
 		snd.samplepos = wrapped >> 1;
 	}
 
