@@ -23,6 +23,7 @@ GNU General Public License for more details.
 #if XASH_POSIX
 	#include <dlfcn.h>
 	#include <strings.h>
+	#include <unistd.h>
 	#if XASH_APPLE
 		#define XASHLIB     "libxash.dylib"
 		#define XASHLIB_DED "libxash_ded.dylib"
@@ -229,6 +230,12 @@ static int Sys_Start( int argc, char **argv )
 	Sys_LoadEngine( &engine, argc, argv );
 	ret = engine.Host_Main( argc, argv, XASH_GAMEDIR, 0, XASH_DISABLE_MENU_CHANGEGAME ? NULL : Sys_ChangeGame );
 	Sys_UnloadEngine( &engine );
+
+#if XASH_IRIX
+	// IRIX runs a C++ library's exit handlers at exit even if it was unloaded, and crashes
+	fflush( NULL );
+	_exit( ret );
+#endif
 
 	return ret;
 }
