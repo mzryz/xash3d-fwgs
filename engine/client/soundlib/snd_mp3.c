@@ -61,6 +61,8 @@ static uint32_t Sound_ParseSynchInteger( uint32_t v )
 {
 	uint32_t res = 0;
 
+	v = LittleLong( v );
+
 	// read as big endian
 	res |= (( v >> 24 ) & 0x7f ) << 0;
 	res |= (( v >> 16 ) & 0x7f ) << 7;

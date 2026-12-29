@@ -974,6 +974,8 @@ static void Mod_StudioComputeBounds( void *buffer, vec3_t mins, vec3_t maxs, qbo
 	VectorCopy( bone_maxs, maxs );
 }
 
+static qboolean Mod_SwapStudioModel( const char *name, void *buffer, size_t buffersize );
+
 /*
 ====================
 Mod_GetStudioBounds
@@ -987,10 +989,11 @@ qboolean Mod_GetStudioBounds( const char *name, vec3_t mins, vec3_t maxs )
 	if( !Q_strstr( name, "models" ) || !Q_strstr( name, ".mdl" ))
 		return false;
 
-	f = FS_LoadFile( name, NULL, false );
+	fs_offset_t filesize;
+	f = FS_LoadFile( name, &filesize, false );
 	if( !f ) return false;
 
-	if( *(uint *)f == IDSTUDIOHEADER )
+	if( Mod_SwapStudioModel( name, f, filesize ))
 	{
 		VectorClear( mins );
 		VectorClear( maxs );
