@@ -66,8 +66,18 @@ The source code, and where to report problems:
     https://github.com/mzryz/xash3d-fwgs
     https://github.com/mzryz/hlsdk-portable
 
-Based on Xash3D FWGS by Flying With Gauss and Unkle Mike, and on the work of Xav101,
-who brought it to IRIX first.
+Thanks
+------
+This wouldn't have been possible without:
+
+- Xav101, who brought the engine to IRIX, and whose work this port started from
+- Alibek Omarov, IntriguingTiles, Max Parry and Demine, for their work on big-endian
+  support in the engine and the game code
+- SGUG-RSE and all its contributors, for the compiler and libraries it's built with:
+  https://github.com/sgidevnet/sgug-rse
+- the people behind SDL2 for IRIX: DominBear, whose port is used here, flexi0n, who
+  packaged it for SGUG-RSE, and HAL, Erno and Axatax, who made the earlier patches
+- Flying With Gauss and Unkle Mike, who made Xash3D
 
 This is an unofficial port by fans.  It is not made, supported or approved by Valve,
 SGI or the Xash3D FWGS project.  Half-Life and related marks belong to their owners.

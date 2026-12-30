@@ -1,8 +1,11 @@
 # Half-Life for SGI IRIX (Xash3D FWGS)
 
 *Half-Life* (Valve, 1998) running natively on an SGI Octane, with sound and saved games. It is based on the
-[Xash3D FWGS](https://github.com/FWGS/xash3d-fwgs) engine and builds on the work of
-[Xav101](https://github.com/Xav101), who brought it to IRIX and big-endian machines first.
+[Xash3D FWGS](https://github.com/FWGS/xash3d-fwgs) engine.
+
+**This wouldn't have been possible without [Xav101](https://github.com/Xav101)**, who brought the engine to IRIX, **or
+without [SGUG-RSE](https://github.com/sgidevnet/sgug-rse)** and everyone who contributed to it, above all to its SDL2.
+See [Thanks](#thanks).
 
 > **This is a beta.** Only the first part of the game has been played, all on one machine. Save often, and please
 > [report what goes wrong](https://github.com/mzryz/xash3d-fwgs/issues).
@@ -62,6 +65,21 @@ Most of the big-endian work was already in Xash3D FWGS, from Xav101 and its deve
 
 Not tested yet: multiplayer, Opposing Force, Blue Shift and other mods (they need their own game code), and other
 machines than the Octane.
+
+## Thanks
+
+This port stands on the work of others:
+
+- **[Xav101](https://github.com/Xav101)** made the first IRIX port of the engine in 2023 and carried on from there: the
+  build on IRIX, big-endian support, and safe access to unaligned data in both the engine and the game code. This branch
+  started from that work.
+- **Big-endian support** in the engine and the game code is also the work of Alibek Omarov, IntriguingTiles, Max Parry
+  and Demine. Without it, none of the game's files could be read on an SGI.
+- **[SGUG-RSE](https://github.com/sgidevnet/sgug-rse) and all its contributors** gave IRIX a modern compiler, Python and
+  hundreds of libraries. The port is built with it, and the package includes some of its libraries.
+- **SDL2 for IRIX** gives the game its window, sound, keyboard and mouse. The version used here is DominBear's IRIX
+  port, packaged for SGUG-RSE by flexi0n. Before that came the SDL2 patches by HAL, Erno and Axatax.
+- **[Flying With Gauss](https://github.com/FWGS)** and Unkle Mike made Xash3D, and Valve made Half-Life.
 
 ## Build it yourself
 

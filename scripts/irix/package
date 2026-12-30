@@ -3,7 +3,7 @@
 # Build the engine and hlsdk-portable first, see README.md.  HLSDK is where the latter is.
 # Raise both numbers for each new package that others get.
 VERSION=0.9beta1
-NUMBER=91
+NUMBER=92
 cd `dirname $0`/../.. || exit 1
 umask 022
 HERE=`pwd`
