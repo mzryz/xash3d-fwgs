@@ -534,6 +534,32 @@ static int Delta_IndexForFieldInfo( const delta_field_t *pInfo, const char *fiel
 	return -1;
 }
 
+/*
+=====================
+Delta_FixIntegerType
+
+delta.lst describes some fields with a wrong size, for example skin of custom entities
+is a short but declared as DT_INTEGER. It would access neighbour fields and doesn't work
+at all on big endian. Amount of bits sent stays the same.
+=====================
+*/
+static int Delta_FixIntegerType( int flags, int size )
+{
+	const int types = DT_BYTE|DT_SHORT|DT_INTEGER;
+
+	if( !FBitSet( flags, types ))
+		return flags;
+
+	switch( size )
+	{
+	case 1: return ( flags & ~types ) | DT_BYTE;
+	case 2: return ( flags & ~types ) | DT_SHORT;
+	case 4: return ( flags & ~types ) | DT_INTEGER;
+	}
+
+	return flags;
+}
+
 static qboolean Delta_AddField( delta_info_t *dt, const char *pName, int flags, int bits, float mul, float post_mul )
 {
 	delta_t *pField;
@@ -560,7 +586,7 @@ static qboolean Delta_AddField( delta_info_t *dt, const char *pName, int flags, 
 		if( !Q_strcmp( pField->name, pName ))
 		{
 			// update existed field
-			pField->flags = flags;
+			pField->flags = Delta_FixIntegerType( flags, pField->size );
 			pField->bits = bits;
 			pField->multiplier = mul;
 			pField->post_multiplier = post_mul;
@@ -590,7 +616,7 @@ static qboolean Delta_AddField( delta_info_t *dt, const char *pName, int flags, 
 	pField->name = pFieldInfo->name;
 	pField->offset = pFieldInfo->offset;
 	pField->size = pFieldInfo->size;
-	pField->flags = flags;
+	pField->flags = Delta_FixIntegerType( flags, pField->size );
 	pField->bits = bits;
 	pField->multiplier = mul;
 	pField->post_multiplier = post_mul;
@@ -738,6 +764,8 @@ static qboolean Delta_ParseField( char **delta_script, const delta_info_t *dt, d
 		else if( !Q_strcmp( token, "DT_SIGNED" ))
 			pField->flags |= DT_SIGNED;
 	}
+
+	pField->flags = Delta_FixIntegerType( pField->flags, pField->size );
 
 	if( Q_strcmp( token, "," ))
 	{
