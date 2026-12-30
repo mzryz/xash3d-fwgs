@@ -376,3 +376,6 @@ GEMINI.md
 .continue/
 .codeium/
 .github/copilot-instructions.md
+
+# packages for IRIX
+/dist/

@@ -1,0 +1,15 @@
+# How the desktop shows and opens the start command of Xash3D.
+# It goes by the start of the script, as the link in the Icon Catalog has another name.
+TYPE xash3dExecutable
+	SUPERTYPE	Executable
+	MATCH		(mode & 0111) != 0 && string(11,9) == "# xash3d:";
+	LEGEND		Half-Life game
+	CMD OPEN	/usr/local/bin/xash3d -desktop
+	ICON {
+		if (opened) {
+			include("../iconlib/generic.exec.open.fti");
+		} else {
+			include("../iconlib/generic.exec.closed.fti");
+		}
+		include("iconlib/xash3d.fti");
+	}

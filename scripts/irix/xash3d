@@ -1,0 +1,92 @@
+#!/bin/ksh
+# xash3d: starts Half-Life with the Xash3D engine.
+# The desktop recognizes this file by the first word above, see xash3d.ftr.
+# Anything after the command is passed on, for example: xash3d -fullscreen
+TITLE="Half-Life"
+ROOT=${XASH3D_ROOT:-/usr/local/games/xash3d}
+MINE=${XDG_DATA_HOME:-$HOME/.local/share}/xash3d
+umask 022
+
+# From an icon there is no terminal, so show messages in a window
+ICON=0
+if [ "$1" = -desktop ]; then
+	ICON=1
+	shift
+fi
+say() {
+	if [ $ICON = 1 -a -x /usr/bin/X11/xconfirm ]; then
+		cat > $MINE/message
+		/usr/bin/X11/xconfirm -c -header "$TITLE" -icon error -b OK -B OK \
+			-file $MINE/message > /dev/null
+		rm -f $MINE/message
+	else
+		cat
+	fi
+}
+DISPLAY=${DISPLAY:-:0}
+export DISPLAY
+# SGI's own libraries first, then the ones that came with the game
+LD_LIBRARYN32_PATH=/usr/lib32:$ROOT
+export LD_LIBRARYN32_PATH
+
+mkdir -p $MINE/valve/dlls $MINE/valve/cl_dlls || exit 1
+
+# Where the game's own files are: the folder that has "valve" in it.  HL is remembered.
+FOUND=
+LAST=`cat $MINE/files 2>/dev/null`
+for d in "$HL" $MINE $ROOT "$LAST"; do
+	if [ -n "$d" -a -f "$d/valve/liblist.gam" -a -f "$d/valve/halflife.wad" ]; then
+		FOUND=$d
+		break
+	fi
+done
+if [ -z "$FOUND" ]; then
+	cat <<Y | say
+The files of Half-Life are missing.  They aren't included, so you need your own copy of
+the game.  Copy its whole "valve" folder to one of these:
+
+    $MINE    only for you
+    $ROOT    for everyone, as root
+
+Or start it once in a terminal with HL set to the folder that has "valve" in it.
+Y
+	exit 1
+fi
+
+# Settings and saved games go to the user's folder.  The game's files are only read.
+XASH3D_BASEDIR=$MINE
+export XASH3D_BASEDIR
+unset XASH3D_RODIR
+if [ "$FOUND" != $MINE ]; then
+	XASH3D_RODIR=$FOUND
+	export XASH3D_RODIR
+	if [ "$FOUND" = "$HL" ]; then
+		case $HL in /*) echo "$HL" > $MINE/files ;; esac
+	fi
+fi
+
+# The engine looks for these next to the game's files
+link() {
+	[ -h $2 ] && rm -f $2
+	[ -f $2 ] || ln -s $1 $2
+}
+link $ROOT/hl_irix_mips.so $MINE/valve/dlls/hl_irix_mips.so
+link $ROOT/client_irix_mips.so $MINE/valve/cl_dlls/client_irix_mips.so
+link $ROOT/extras.pk3 $MINE/valve/extras.pk3
+# and for its menu here first.  Otherwise it may find ncurses' libmenu.so, which SGUG has.
+link $ROOT/libmenu.so $MINE/libmenu.so
+
+# The first time, a small window.  The game saves its settings from then on.
+[ -f $MINE/valve/video.cfg ] || set -- -windowed -width 640 -height 480 "$@"
+
+LOG=$MINE/xash3d.log
+mv $LOG $LOG.old 2>/dev/null
+cd $MINE || exit 1
+$ROOT/xash3d-bin "$@" > $LOG 2>&1 < /dev/null
+RESULT=$?
+if [ $RESULT -ne 0 ]; then
+	(echo "The game stopped with an error.  The end of $LOG:"
+	echo
+	tail -15 $LOG | cut -c1-100) | say
+fi
+exit $RESULT

@@ -1,0 +1,115 @@
+#!/bin/ksh
+# Make a package for Software Manager: dist/xash3d-VERSION-irix.tardist
+# Build the engine and hlsdk-portable first, see README.md.  HLSDK is where the latter is.
+# Raise both numbers for each new package that others get.
+VERSION=0.9beta1
+NUMBER=91
+cd `dirname $0`/../.. || exit 1
+umask 022
+HERE=`pwd`
+HLSDK=${HLSDK:-$HERE/../hlsdk-portable}
+SGUG=${SGUG:-/usr/sgug}
+OUT=$HERE/build
+WORK=$OUT/package
+FROM=scripts/irix
+TARDIST=$HERE/dist/xash3d-$VERSION-irix.tardist
+GENDIST=${GENDIST:-/usr/sbin/gendist}
+[ -x $GENDIST ] || { echo "No $GENDIST.  It's in SGI's inst_dev package."; exit 1; }
+# GNU's strip, for programs that GNU's linker made, and only GNU tar can leave out who made it
+GSTRIP=${GSTRIP:-$SGUG/bin/strip}
+GTAR=${GTAR:-$SGUG/bin/tar}
+for t in $GSTRIP $GTAR; do
+	[ -x $t ] || { echo "No $t.  Set GSTRIP and GTAR to where GNU's are."; exit 1; }
+done
+PATH=/usr/sbin:/usr/bsd:/sbin:/usr/bin:/bin:$PATH
+export PATH
+
+rm -rf $WORK
+mkdir -p $WORK/files $WORK/made $HERE/dist || exit 1
+chmod a+rwx $HERE/dist 2>/dev/null
+
+# add MODE FILE PLACE [ATTRIBUTE]: put a file in the package
+: > $WORK/list
+add() {
+	cp "$2" $WORK/files/`basename $3` || exit 1
+	chmod u+w $WORK/files/`basename $3`
+	echo "f $1 root sys $3 files/`basename $3` xash3d.sw.base $4" >> $WORK/list
+}
+folder() {
+	echo "d 0755 root sys $1 - xash3d.sw.base" >> $WORK/list
+}
+GAME=usr/local/games/xash3d
+folder usr/local
+folder usr/local/bin
+folder usr/local/games
+folder $GAME
+folder $GAME/valve
+add 0755 $FROM/xash3d		usr/local/bin/xash3d
+# gendist would use SGI's strip on them, and inst would rewrite them for a faster start (rqs).
+# Both are made for what SGI's own compiler makes.
+N="nostrip norqs"
+add 0755 $OUT/game_launch/xash3d		$GAME/xash3d-bin "$N"
+add 0755 $OUT/engine/libxash.so			$GAME/libxash.so "$N"
+add 0755 $OUT/filesystem/filesystem_stdio.so	$GAME/filesystem_stdio.so "$N"
+add 0755 $OUT/ref/gl/libref_gl.so		$GAME/libref_gl.so "$N"
+add 0755 $OUT/3rdparty/mainui/libmenu.so	$GAME/libmenu.so "$N"
+add 0755 $HLSDK/build/dlls/hl_irix_mips.so	$GAME/hl_irix_mips.so "$N"
+add 0755 $HLSDK/build/cl_dll/client_irix_mips.so $GAME/client_irix_mips.so "$N"
+# SGUG's libraries, so that it isn't needed to play
+for l in libSDL2-2.0.so.0 libstdc++.so.6 libgcc_s.so.1 libfreetype.so.6 libbz2.so.1 \
+	libpng16.so.16 libz.so.1.2.11; do
+	add 0755 $SGUG/lib32/$l	$GAME/$l "$N"
+done
+add 0644 $OUT/3rdparty/extras/extras.pk3	$GAME/extras.pk3
+for t in README NOTICES COPYING3 GCC-EXCEPTION; do
+	add 0644 $FROM/$t.txt	$GAME/$t.txt
+done
+add 0644 $HLSDK/LICENSE		$GAME/LICENSE-HLSDK.txt
+# The icon, and Games in the Icon Catalog (Find on the Toolchest).  The rules for icons are
+# compiled again after installing and removing.
+TYPES=usr/lib/filetype
+RULES="cd \$rbase/$TYPES; make -u > /dev/null 2>&1"
+PAGE=usr/lib/desktop/iconcatalog/pages/C/Games
+folder $PAGE
+add 0644 $FROM/xash3d.fti $TYPES/install/iconlib/xash3d.fti
+add 0644 $FROM/xash3d.ftr $TYPES/install/xash3d.ftr "exitop(\"$RULES\") removeop(\"$RULES\")"
+echo "l 0777 root sys $PAGE/Half-Life - xash3d.sw.base symval(/usr/local/bin/xash3d)" >> $WORK/list
+# gendist wants the list sorted by place
+LC_ALL=C sort -k 5,5 $WORK/list > $WORK/xash3d.idb || exit 1
+
+$GSTRIP $WORK/files/xash3d-bin && $GSTRIP --strip-unneeded $WORK/files/*.so $WORK/files/*.so.* || exit 1
+for f in $WORK/files/*; do
+	if strings -a $f | egrep "$HERE|/usr/people/" > /dev/null; then
+		echo "`basename $f` still names your folders, so there's no package."
+		exit 1
+	fi
+done
+
+cat > $WORK/xash3d.spec <<X
+product xash3d
+	id "Xash3D $VERSION, plays Half-Life"
+	image sw
+		id "Xash3D $VERSION Software"
+		version $NUMBER
+		order 9999
+		subsys base default
+			id "Xash3D $VERSION Program"
+			replaces self
+			exp "xash3d.sw.base"
+		endsubsys
+	endimage
+endproduct
+X
+
+echo "Making the package..."
+cd $WORK || exit 1
+$GENDIST -v -dist $WORK/made -sbase . -idb xash3d.idb -spec xash3d.spec > gendist.log 2>&1
+if [ $? -ne 0 -o ! -f made/xash3d.sw ]; then
+	echo "PACKAGE FAILED:"
+	cat gendist.log
+	exit 1
+fi
+cd made && rm -f $TARDIST && $GTAR --format=ustar --owner=root --group=sys -cf $TARDIST xash3d xash3d.idb xash3d.sw || exit 1
+chmod a+rw $TARDIST
+ls -l $TARDIST
+echo "PACKAGE OK"
