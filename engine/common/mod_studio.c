@@ -668,8 +668,17 @@ void *R_StudioGetAnim( studiohdr_t *m_pStudioHeader, model_t *m_pSubModel, mstud
 		// the cache entry doesn't keep its size, animindex is checked against this
 		((studioseqhdr_t *)paSequences[pseqdesc->seqgroup].data)->length = filesize;
 
-		Mod_SwapStudioSeqGroupAnims( m_pStudioHeader, pseqdesc,
-			(byte *)paSequences[pseqdesc->seqgroup].data );
+#if XASH_BIG_ENDIAN
+		// the file holds every sequence of the group and stays cached, and the client
+		// uses the same cache, so swap them all and not only the requested one
+		mstudioseqdesc_t *pseqs = (mstudioseqdesc_t *)((byte *)m_pStudioHeader + m_pStudioHeader->seqindex );
+
+		for( int i = 0; i < m_pStudioHeader->numseq; i++ )
+		{
+			if( pseqs[i].seqgroup == pseqdesc->seqgroup && Mod_StudioAnimFits( m_pStudioHeader, &pseqs[i], filesize ))
+				Mod_SwapStudioSeqGroupAnims( m_pStudioHeader, &pseqs[i], (byte *)paSequences[pseqdesc->seqgroup].data );
+		}
+#endif
 	}
 
 	studioseqhdr_t *pseqhdr = paSequences[pseqdesc->seqgroup].data;
