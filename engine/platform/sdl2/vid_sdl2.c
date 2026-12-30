@@ -675,7 +675,14 @@ void VID_RestoreScreenResolution( window_mode_t window_mode )
 	case WINDOW_MODE_FULLSCREEN:
 		// TODO: we might want to not minimize window if current desktop mode
 		// and window mode are the same
+#if XASH_IRIX
+		// without a window manager that knows _NET_WM_STATE_FULLSCREEN, SDL2 waits
+		// for the window to be visible here, which never happens if it's minimized
+		if( FBitSet( SDL_GetWindowFlags( host.hWnd ), SDL_WINDOW_MINIMIZED ))
+			break;
+#else
 		SDL_MinimizeWindow( host.hWnd );
+#endif
 		SDL_SetWindowFullscreen( host.hWnd, 0 );
 
 		// always-on-top belongs to the fullscreen window; a window that is about
