@@ -1,3 +1,4 @@
 [submodule "miniutl"]
 	path = miniutl
-	url = https://github.com/FWGS/miniutl
+	url = https://github.com/mzryz/xash3d-fwgs
+	branch = irix-miniutl
